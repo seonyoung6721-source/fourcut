@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>仁體의 神秘展 네컷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@700&family=Lora:ital,wght@1,500&display=swap">
+<style>
+:root{--navy:#121933;--navy2:#1c2448;--ivory:#f2ecdd;--pale:#bcc7ec;--acc:#3b63e0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--navy);color:var(--ivory);font:16px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+button,a.btn{font:inherit;cursor:pointer;border:1px solid #ffffff33;background:transparent;color:var(--ivory);border-radius:14px;min-height:52px;padding:0 22px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button.pri,a.pri{background:var(--ivory);color:var(--navy);border-color:var(--ivory);font-weight:700}
+button:disabled{opacity:.4}
+button:focus-visible,a:focus-visible{outline:3px solid var(--pale);outline-offset:2px}
+.hide{display:none!important}
+.note{font-size:14px;color:var(--pale)}
+h1{font:700 22px/1.1 "Noto Serif KR",serif;margin:0}
+h1 small{font:italic 500 18px "Lora",serif;color:var(--pale);margin-left:10px}
+header{padding:14px 20px;padding-top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;gap:12px;border-bottom:1px solid #ffffff1a}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* 촬영 화면 */
+.booth{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:20px;max-width:1300px;margin:0 auto}
+@media(min-width:900px){.booth{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}}
+.camwrap{position:relative;aspect-ratio:9/10;max-height:72vh;margin:0 auto;width:100%;border-radius:18px;overflow:hidden;background:#000}
+@media(min-width:900px){.camwrap{width:auto;height:72vh}}
+video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+video.back{transform:none}
+.count{position:absolute;inset:0;display:grid;place-items:center;font:700 min(34vw,260px)/1 "Lora",serif;color:#fff;text-shadow:0 4px 30px #0008;pointer-events:none}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+.flash.on{opacity:1;transition:none}
+.badge{position:absolute;left:14px;top:14px;background:#000a;color:#fff;border-radius:10px;padding:4px 12px;font-weight:600}
+.camerr{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#fff}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;justify-content:center}
+.controls .big{min-height:64px;font-size:20px;padding:0 40px}
+.seg{display:inline-flex;border:1px solid #ffffff33;border-radius:14px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:52px;padding:0 16px}
+.seg button[aria-pressed=true]{background:#ffffff22;font-weight:700}
+.side{text-align:center}
+#cv{width:100%;max-width:420px;height:auto;border-radius:6px;box-shadow:0 10px 40px #0008}
+.status{min-height:24px;margin:10px 0 0}
+
+/* 결과 */
+.dlg{position:fixed;inset:0;background:#05081acc;z-index:20;display:grid;place-items:center;padding:16px;overflow:auto}
+.card{background:var(--navy2);border-radius:22px;padding:24px;width:min(820px,100%);display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:center}
+@media(min-width:640px){.card{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.card img{width:100%;max-height:70vh;object-fit:contain;border-radius:6px}
+.card h2{font:700 26px/1.2 "Noto Serif KR",serif;margin:0 0 8px}
+.qr{background:#fff;border-radius:14px;padding:12px;width:min(260px,100%);margin:14px auto}
+.qr svg,.qr img{width:100%;height:auto;display:block}
+.stack{display:flex;flex-direction:column;gap:10px;text-align:center}
+
+/* 받는 사람 화면 */
+.view{max-width:560px;margin:0 auto;padding:24px 18px 40px;text-align:center;display:grid;gap:16px}
+.view img{width:100%;border-radius:8px;box-shadow:0 10px 40px #0008;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.warn{background:#e0a33a22;border:1px solid #e0a33a66;color:#ffd99a;border-radius:12px;padding:12px 16px;margin:16px 20px 0;font-size:14px}
+</style>
+</head>
+<body>
+
+<header><h1>仁體의 神秘展<small>Blue Wolf Night</small></h1></header>
+<div class="warn hide" id="cfgWarn">사진 업로드 설정이 아직 안 돼 있어요. 파일 맨 위의 CLOUD_NAME과 UPLOAD_PRESET을 채워 주세요. 지금은 촬영만 돼요.</div>
+
+<!-- 촬영 -->
+<main class="booth" id="booth">
+  <div>
+    <div class="camwrap">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="badge hide" id="badge"></div>
+      <div class="count" id="count"></div>
+      <div class="flash" id="flash"></div>
+      <div class="camerr hide" id="camErr"></div>
+    </div>
+    <div class="controls">
+      <button class="pri big" id="btnStart">촬영 시작</button>
+      <span class="seg" id="segTime" aria-label="카운트다운">
+        <button data-v="3">3초</button><button data-v="5">5초</button><button data-v="10">10초</button>
+      </span>
+      <button id="btnFlip">카메라 전환</button>
+    </div>
+  </div>
+  <div class="side">
+    <canvas id="cv" aria-label="네컷 미리보기"></canvas>
+    <p class="status note" id="status" role="status">버튼을 누르면 4컷을 자동으로 찍어요.</p>
+    <div class="controls">
+      <button class="pri" id="btnDone" disabled>완성하고 QR 만들기</button>
+      <button id="btnRetake" disabled>다시 찍기</button>
+    </div>
+  </div>
+</main>
+
+<!-- 완성 -->
+<div class="dlg hide" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="card">
+    <img id="dlgImg" alt="완성된 네컷">
+    <div class="stack">
+      <h2 id="dlgT">QR을 찍어 사진을 받아 가세요</h2>
+      <p class="note" id="dlgMsg" style="margin:0"></p>
+      <div class="qr" id="qr"></div>
+      <button class="pri" id="dlgNext">다음 사람 촬영하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- QR로 들어온 사람 -->
+<section class="view hide" id="view">
+  <h2 style="font:700 28px/1.2 'Noto Serif KR',serif;margin:8px 0 0">네컷이 도착했어요</h2>
+  <img id="viewImg" alt="네컷 사진">
+  <p class="note" id="viewMsg">사진을 길게 눌러 저장하세요.</p>
+  <a class="btn pri" id="viewDown" target="_blank" rel="noopener">사진 다운로드</a>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+/* ========= 여기 두 줄만 채우면 돼요 ========= */
+const CLOUD_NAME    = "xrtolgvx";   // 예: "dxyz12345"
+const UPLOAD_PRESET = "INUPE_fourcut";   // 예: "fourcut_unsigned"
+/* ========================================== */
+
+const $ = id => document.getElementById(id);
+const configured = !!(CLOUD_NAME && UPLOAD_PRESET);
+const NAVY = "#121933", IVORY = "#f2ecdd", PALE = "#bcc7ec", INK = "#1b2142";
+const TITLE = "仁體의 神秘展", SUB = "Blue Wolf Night", INFO = "2026. 12. 18  ·  인천대학교 체육교육과";
+
+/* ---------- 받는 사람 화면 (?p=...) ---------- */
+const pid = new URLSearchParams(location.search).get("p");
+if (pid) {
+  $("booth").classList.add("hide");
+  $("view").classList.remove("hide");
+  const safe = /^[\w\-\/]+$/.test(pid) && configured;
+  if (!safe) { $("viewMsg").textContent = "사진 주소가 올바르지 않아요."; $("viewDown").classList.add("hide"); }
+  else {
+    const base = `https://res.cloudinary.com/${CLOUD_NAME}/image/upload`;
+    $("viewImg").src = `${base}/${pid}.jpg`;
+    $("viewDown").href = `${base}/fl_attachment:blue-wolf-night/${pid}.jpg`;
+    $("viewImg").onerror = () => { $("viewMsg").textContent = "사진을 불러오지 못했어요. 잠시 후 다시 열어 주세요."; };
+  }
+} else {
+  if (!configured) $("cfgWarn").classList.remove("hide");
+  startBooth();
+}
+
+function startBooth(){
+/* ---------- 프레임 ---------- */
+const G = (()=>{
+  const W=1000,H=1500,p=40,g=20,w=(W-2*p-g)/2,h=500;
+  return {W,H,slots:[0,1,2,3].map(i=>({x:p+(i%2)*(w+g),y:p+Math.floor(i/2)*(h+g),w,h}))};
+})();
+const STARS = (()=>{
+  let s=11; const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  return Array.from({length:170},()=>({x:r()*G.W,y:r()*1330,a:.25+r()*.75,sz:r(),sp:r()<.06}))
+    .filter(f=>!(f.x>190&&f.x<810&&f.y>1075&&f.y<1270))
+    .concat([{x:120,y:1150,a:.95,sz:.9,sp:1},{x:880,y:1110,a:.95,sz:.6,sp:1},{x:870,y:1250,a:.8,sz:.2,sp:1}]);
+})();
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function sparkle(x,cx,cy,R){x.beginPath();x.moveTo(cx,cy-R);x.quadraticCurveTo(cx,cy,cx+R*.75,cy);x.quadraticCurveTo(cx,cy,cx,cy+R);x.quadraticCurveTo(cx,cy,cx-R*.75,cy);x.quadraticCurveTo(cx,cy,cx,cy-R);x.fill()}
+function hill(x,y0,amp,ph,col){
+  x.fillStyle=col; x.beginPath(); x.moveTo(0,1400);
+  for(let i=0;i<=50;i++){const X=i/50*G.W; x.lineTo(X, y0-amp*Math.sin(i/50*Math.PI*1.6+ph)-amp*.5*Math.sin(i/50*Math.PI*3.3+ph*2));}
+  x.lineTo(G.W,1400); x.closePath(); x.fill();
+}
+let shots=[null,null,null,null];
+function draw(c,scale){
+  const x=c.getContext("2d");
+  c.width=G.W*scale; c.height=G.H*scale; x.setTransform(scale,0,0,scale,0,0);
+  x.fillStyle=NAVY; x.fillRect(0,0,G.W,G.H);
+  x.fillStyle="#fff";
+  STARS.forEach(f=>{x.globalAlpha=f.a; if(f.sp) sparkle(x,f.x,f.y,9+f.sz*8); else {x.beginPath();x.arc(f.x,f.y,.8+f.sz*1.8,0,7);x.fill();}});
+  x.globalAlpha=1;
+  G.slots.forEach((s,i)=>{
+    x.save(); rr(x,s.x,s.y,s.w,s.h,8); x.clip();
+    const img=shots[i];
+    if(img){const k=Math.max(s.w/img.width,s.h/img.height),w=img.width*k,h=img.height*k; x.drawImage(img,s.x+(s.w-w)/2,s.y+(s.h-h)/2,w,h);}
+    else{x.fillStyle="#1f2850";x.fillRect(s.x,s.y,s.w,s.h);x.fillStyle=PALE;x.globalAlpha=.5;x.font='600 84px "IBM Plex Sans KR",sans-serif';x.textAlign="center";x.textBaseline="middle";x.fillText(String(i+1),s.x+s.w/2,s.y+s.h/2);x.globalAlpha=1;}
+    x.restore();
+    x.strokeStyle="#f2ecdd55"; x.lineWidth=2; rr(x,s.x+1,s.y+1,s.w-2,s.h-2,7); x.stroke();
+  });
+  x.textAlign="center"; x.textBaseline="alphabetic";
+  x.fillStyle=PALE; x.font='italic 500 76px "Lora",serif'; x.fillText(SUB,G.W/2,1168);
+  x.fillStyle=IVORY; x.font='700 50px "Noto Serif KR",serif'; x.fillText(TITLE,G.W/2,1246);
+  hill(x,1336,14,0.4,"#b3bde0"); hill(x,1362,10,2.2,"#dfe4f3");
+  const sh=x.createLinearGradient(0,1340,0,1400); sh.addColorStop(0,"#ffffff00"); sh.addColorStop(1,"#c9d0ea66");
+  x.fillStyle=sh; x.fillRect(0,1340,G.W,60);
+  x.fillStyle=IVORY; x.fillRect(0,1400,G.W,100);
+  x.fillStyle=INK; x.font='700 28px "Noto Serif KR",serif'; x.fillText(INFO,G.W/2,1461);
+}
+const cv=$("cv");
+const fontsReady=Promise.all([
+  document.fonts.load('700 50px "Noto Serif KR"',TITLE+INFO),
+  document.fonts.load('italic 500 76px "Lora"',SUB),
+  document.fonts.load('600 84px "IBM Plex Sans KR"',"1234")
+]).catch(()=>{});
+const render=()=>draw(cv,1);
+render(); fontsReady.then(render);
+
+/* ---------- 카메라 ---------- */
+const video=$("video");
+let stream=null, facing="user", busy=false, delay=5;
+try{ delay=+localStorage.getItem("fourcut.delay")||5; }catch(e){}
+function syncDelay(){ document.querySelectorAll("#segTime button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.v===delay)); }
+syncDelay();
+$("segTime").onclick=e=>{const b=e.target.closest("button"); if(!b||busy) return; delay=+b.dataset.v; try{localStorage.setItem("fourcut.delay",delay)}catch(e){} syncDelay();};
+
+async function openCam(){
+  $("camErr").classList.add("hide");
+  if(stream) stream.getTracks().forEach(t=>t.stop());
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    camFail("이 브라우저에서는 카메라를 쓸 수 없어요.\n사파리나 크롬에서 이 주소를 열어 주세요."); return;
+  }
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1920},height:{ideal:1440}},audio:false});
+    video.srcObject=stream; video.classList.toggle("back",facing!=="user");
+    await video.play().catch(()=>{});
+    $("btnStart").disabled=false;
+  }catch(e){
+    camFail("카메라를 켤 수 없어요.\n주소창 옆 설정에서 카메라 권한을 허용한 뒤 새로고침해 주세요.\n(카카오톡 안에서 열었다면 사파리·크롬으로 열어 주세요.)");
+  }
+}
+function camFail(msg){ $("camErr").textContent=msg; $("camErr").style.whiteSpace="pre-line"; $("camErr").classList.remove("hide"); $("btnStart").disabled=true; }
+$("btnFlip").onclick=()=>{ if(busy) return; facing=facing==="user"?"environment":"user"; openCam(); };
+openCam();
+
+function grab(){
+  const vw=video.videoWidth, vh=video.videoHeight, R=G.slots[0].w/G.slots[0].h;
+  let sw=vw, sh=vw/R; if(sh>vh){ sh=vh; sw=vh*R; }
+  const c=document.createElement("canvas"); c.width=Math.round(sw); c.height=Math.round(sh);
+  const x=c.getContext("2d");
+  if(facing==="user"){ x.translate(c.width,0); x.scale(-1,1); }
+  x.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,c.width,c.height);
+  return c;
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let wake=null;
+async function shoot(){
+  if(busy||!stream) return;
+  busy=true; shots=[null,null,null,null]; render();
+  $("btnStart").disabled=true; $("btnDone").disabled=true; $("btnRetake").disabled=true;
+  try{ wake=await navigator.wakeLock?.request("screen"); }catch(e){}
+  for(let i=0;i<4;i++){
+    $("badge").textContent=`${i+1} / 4`; $("badge").classList.remove("hide");
+    $("status").textContent=`${i+1}번째 컷`;
+    for(let n=delay;n>0;n--){ $("count").textContent=n; await wait(1000); }
+    $("count").textContent="";
+    shots[i]=grab(); render();
+    $("flash").classList.add("on"); await wait(60); $("flash").classList.remove("on");
+    await wait(900);
+  }
+  $("badge").classList.add("hide");
+  $("status").textContent="다 찍었어요! 마음에 들면 완성을 눌러 주세요.";
+  $("btnDone").disabled=false; $("btnRetake").disabled=false; $("btnStart").disabled=false;
+  busy=false;
+}
+$("btnStart").onclick=shoot;
+$("btnRetake").onclick=shoot;
+
+/* ---------- 완성 + 업로드 + QR ---------- */
+function qrSvg(url){ try{const q=qrcode(0,"M"); q.addData(url); q.make(); return q.createSvgTag(6,2);}catch(e){return "";} }
+let localUrl=null;
+$("btnDone").onclick=async()=>{
+  const b=$("btnDone"); b.disabled=true; $("btnRetake").disabled=true;
+  $("status").textContent="사진을 만드는 중…";
+  await fontsReady;
+  const c=document.createElement("canvas"); draw(c,2);
+  const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",0.92));
+  if(localUrl) URL.revokeObjectURL(localUrl);
+  localUrl=URL.createObjectURL(blob);
+  $("dlgImg").src=localUrl;
+  $("qr").innerHTML=""; $("qr").classList.add("hide");
+  if(!configured){
+    $("dlgT").textContent="완성!"; $("dlgMsg").textContent="업로드 설정이 안 돼 있어서 QR은 만들 수 없어요. 파일 맨 위 두 줄을 채워 주세요.";
+  } else {
+    $("status").textContent="사진을 올리는 중…";
+    try{
+      const fd=new FormData(); fd.append("file",blob,"fourcut.jpg"); fd.append("upload_preset",UPLOAD_PRESET);
+      const r=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,{method:"POST",body:fd});
+      const j=await r.json();
+      if(!r.ok||!j.public_id) throw new Error(j.error&&j.error.message||"upload failed");
+      const url=location.origin+location.pathname+"?p="+encodeURIComponent(j.public_id).replace(/%2F/g,"/");
+      const svg=qrSvg(url);
+      if(svg){ $("qr").innerHTML=svg; $("qr").classList.remove("hide"); }
+      $("dlgT").textContent="QR을 찍어 사진을 받아 가세요";
+      $("dlgMsg").textContent=svg?"폰 카메라로 QR을 찍으면 사진이 열려요.":url;
+    }catch(e){
+      $("dlgT").textContent="업로드에 실패했어요";
+      $("dlgMsg").textContent="인터넷 연결을 확인한 뒤, 창 바깥을 눌러 닫고 다시 '완성'을 눌러 주세요. ("+e.message+")";
+      b.disabled=false;
+    }
+  }
+  $("status").textContent="";
+  $("dlg").classList.remove("hide");
+  $("btnRetake").disabled=false;
+};
+$("dlgNext").onclick=()=>{
+  $("dlg").classList.add("hide");
+  shots=[null,null,null,null]; render();
+  $("btnDone").disabled=true; $("btnRetake").disabled=true;
+  $("status").textContent="버튼을 누르면 4컷을 자동으로 찍어요.";
+  try{ wake&&wake.release(); }catch(e){}
+};
+$("dlg").onclick=e=>{ if(e.target.id==="dlg"){ $("dlg").classList.add("hide"); $("btnDone").disabled=false; } };
+}
+}
+</script>
+</body>
+</html>
