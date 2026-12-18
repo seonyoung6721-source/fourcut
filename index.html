@@ -27,8 +27,7 @@ header{padding:14px 20px;padding-top:max(14px,env(safe-area-inset-top));display:
 @media(min-width:900px){.booth{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}}
 .camwrap{position:relative;aspect-ratio:9/10;max-height:72vh;margin:0 auto;width:100%;border-radius:18px;overflow:hidden;background:#000}
 @media(min-width:900px){.camwrap{width:auto;height:72vh}}
-video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
-video.back{transform:none}
+video{width:100%;height:100%;object-fit:cover;display:block;transform-origin:50% 50%}
 .count{position:absolute;inset:0;display:grid;place-items:center;font:700 min(34vw,260px)/1 "Lora",serif;color:#fff;text-shadow:0 4px 30px #0008;pointer-events:none}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
 .flash.on{opacity:1;transition:none}
@@ -78,6 +77,9 @@ video.back{transform:none}
       <button class="pri big" id="btnStart">촬영 시작</button>
       <span class="seg" id="segTime" aria-label="카운트다운">
         <button data-v="3">3초</button><button data-v="5">5초</button><button data-v="10">10초</button>
+      </span>
+      <span class="seg" id="segZoom" aria-label="배율">
+        <button data-v="1">0.5×</button><button data-v="2">1×</button><button data-v="3">1.5×</button>
       </span>
       <button id="btnFlip">카메라 전환</button>
     </div>
@@ -199,10 +201,32 @@ render(); fontsReady.then(render);
 
 /* ---------- 카메라 ---------- */
 const video=$("video");
-let stream=null, facing="user", busy=false, delay=5;
+let stream=null, facing="user", busy=false, delay=5, zoom=2, hwZoom=false;
+try{ zoom=+localStorage.getItem("fourcut.zoom")||2; }catch(e){}
 try{ delay=+localStorage.getItem("fourcut.delay")||5; }catch(e){}
 function syncDelay(){ document.querySelectorAll("#segTime button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.v===delay)); }
 syncDelay();
+// 배율: 아이패드 전면 카메라는 초광각(0.5×)이라 가운데를 잘라 1×로 맞춰요
+function soft(){ return hwZoom?1:zoom; }
+function applyView(){
+  const m=facing==="user"?-1:1, z=soft();
+  video.style.transform=`scale(${m*z},${z})`;
+  document.querySelectorAll("#segZoom button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.v===zoom));
+}
+async function applyZoom(){
+  hwZoom=false;
+  const t=stream&&stream.getVideoTracks()[0];
+  try{
+    const cap=t&&t.getCapabilities&&t.getCapabilities();
+    if(cap&&cap.zoom&&cap.zoom.max>=zoom){
+      await t.applyConstraints({advanced:[{zoom:Math.max(cap.zoom.min,zoom)}]});
+      hwZoom=true;
+    }
+  }catch(e){ hwZoom=false; }
+  applyView();
+}
+$("segZoom").onclick=e=>{const b=e.target.closest("button"); if(!b||busy) return; zoom=+b.dataset.v; try{localStorage.setItem("fourcut.zoom",zoom)}catch(e){} applyZoom();};
+applyView();
 $("segTime").onclick=e=>{const b=e.target.closest("button"); if(!b||busy) return; delay=+b.dataset.v; try{localStorage.setItem("fourcut.delay",delay)}catch(e){} syncDelay();};
 
 async function openCam(){
@@ -212,9 +236,10 @@ async function openCam(){
     camFail("이 브라우저에서는 카메라를 쓸 수 없어요.\n사파리나 크롬에서 이 주소를 열어 주세요."); return;
   }
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1920},height:{ideal:1440}},audio:false});
-    video.srcObject=stream; video.classList.toggle("back",facing!=="user");
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:2560},height:{ideal:1920}},audio:false});
+    video.srcObject=stream;
     await video.play().catch(()=>{});
+    await applyZoom();
     $("btnStart").disabled=false;
   }catch(e){
     camFail("카메라를 켤 수 없어요.\n주소창 옆 설정에서 카메라 권한을 허용한 뒤 새로고침해 주세요.\n(카카오톡 안에서 열었다면 사파리·크롬으로 열어 주세요.)");
@@ -227,6 +252,7 @@ openCam();
 function grab(){
   const vw=video.videoWidth, vh=video.videoHeight, R=G.slots[0].w/G.slots[0].h;
   let sw=vw, sh=vw/R; if(sh>vh){ sh=vh; sw=vh*R; }
+  const z=soft(); sw/=z; sh/=z;
   const c=document.createElement("canvas"); c.width=Math.round(sw); c.height=Math.round(sh);
   const x=c.getContext("2d");
   if(facing==="user"){ x.translate(c.width,0); x.scale(-1,1); }
